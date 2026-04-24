@@ -4,7 +4,7 @@ python-dotenv
 
 # LlamaIndex
 llama-index-core
-llama-index-llms-openai
+llama-index-llms-openai-like
 llama-index-embeddings-huggingface
 
 # PDF Processing

@@ -5,7 +5,7 @@ from langdetect import detect
 from llama_index.core                        import VectorStoreIndex, Document, Settings
 from llama_index.core.retrievers             import VectorIndexRetriever
 from llama_index.embeddings.huggingface      import HuggingFaceEmbedding
-from llama_index.llms.openai                 import OpenAI
+from llama_index.llms.openai_like            import OpenAILike
 from llama_index.core.node_parser            import SimpleNodeParser
 
 from document_processor import load_all_documents, load_uploaded_pdf
@@ -29,21 +29,23 @@ _retriever = None      # Retriever object
 # ─────────────────────────────────────────────────────────────────────────────
 def get_llm(model_id: str):
     if model_id == "gpt-oss-120b":
-        return OpenAI(
+        return OpenAILike(
             model       = model_id,
             api_key     = AIGRID_API_KEY,
             api_base    = AIGRID_API_BASE,
             temperature = LLM_TEMPERATURE,
             max_tokens  = MAX_TOKENS,
+            is_chat_model=True,
         )
     else:
         # Assume it's an OpenRouter model
-        return OpenAI(
+        return OpenAILike(
             model       = model_id,
             api_key     = OPENROUTER_API_KEY,
             api_base    = OPENROUTER_API_BASE,
             temperature = LLM_TEMPERATURE,
             max_tokens  = MAX_TOKENS,
+            is_chat_model=True,
         )
 
 
