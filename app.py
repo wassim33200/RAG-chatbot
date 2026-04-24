@@ -26,10 +26,8 @@ initialise_pipeline()
 
 MODELS = [
     "gpt-oss-120b",
-    "google/gemma-7b-it:free",
-    "mistralai/mistral-7b-instruct:free",
-    "meta-llama/llama-3-8b-instruct:free",
-    "openchat/openchat-7b:free"
+    "google/gemma-4-31B",
+    "openrouter/auto"
 ]
 
 def respond_advanced(message, audio_path, history, model_id):

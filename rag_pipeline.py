@@ -10,7 +10,7 @@ from llama_index.core.node_parser            import SimpleNodeParser
 
 from document_processor import load_all_documents, load_uploaded_pdf
 from config import (
-    AIGRID_API_KEY, AIGRID_API_BASE, 
+    AIGRID_API_KEY_GPT, AIGRID_API_KEY_GEMMA, AIGRID_API_BASE, 
     OPENROUTER_API_KEY, OPENROUTER_API_BASE,
     LLM_MODEL, EMBEDDING_MODEL,
     LLM_TEMPERATURE, MAX_TOKENS, TOP_K, SIMILARITY_CUTOFF,
@@ -31,7 +31,16 @@ def get_llm(model_id: str):
     if model_id == "gpt-oss-120b":
         return OpenAILike(
             model       = model_id,
-            api_key     = AIGRID_API_KEY,
+            api_key     = AIGRID_API_KEY_GPT,
+            api_base    = AIGRID_API_BASE,
+            temperature = LLM_TEMPERATURE,
+            max_tokens  = MAX_TOKENS,
+            is_chat_model=True,
+        )
+    elif model_id == "google/gemma-4-31B":
+        return OpenAILike(
+            model       = model_id,
+            api_key     = AIGRID_API_KEY_GEMMA,
             api_base    = AIGRID_API_BASE,
             temperature = LLM_TEMPERATURE,
             max_tokens  = MAX_TOKENS,
