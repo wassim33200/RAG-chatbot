@@ -201,7 +201,7 @@ footer { visibility: hidden !important; }
 
 PROFILE_PIC = os.path.join(os.path.dirname(os.path.abspath(__file__)), "profile_picture.png")
 
-with gr.Blocks(title="Palestinian Agentic RAG Platform", css=PALESTINE_CSS) as demo:
+with gr.Blocks(title="Palestinian Agentic RAG Platform") as demo:
     gr.Markdown(
         """
         <div style="display:flex;align-items:center;gap:16px;padding:12px 0;">
@@ -222,7 +222,6 @@ with gr.Blocks(title="Palestinian Agentic RAG Platform", css=PALESTINE_CSS) as d
                 label="Agentic RAG Chatbot",
                 height=520,
                 avatar_images=(None, PROFILE_PIC),
-                show_copy_button=True,
             )
             with gr.Row():
                 with gr.Column(scale=8):
@@ -389,4 +388,4 @@ with gr.Blocks(title="Palestinian Agentic RAG Platform", css=PALESTINE_CSS) as d
             )
 
 if __name__ == "__main__":
-    demo.launch(css="footer {visibility: hidden}")
+    demo.launch(css=PALESTINE_CSS)
