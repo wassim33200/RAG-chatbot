@@ -91,15 +91,139 @@ def get_audio_for_last_response(history):
     lang = 'ar' if has_arabic else 'en'
     return text_to_speech(clean_text, lang=lang)
 
-with gr.Blocks(title="Palestinian Agentic RAG Platform") as demo:
-    gr.Markdown("# 🇵🇸 Palestinian Documents Agentic RAG Platform")
-    gr.Markdown("Comprehensive analytics, exploration, and querying for the Palestinian cause official documents.")
+PALESTINE_CSS = """
+/* ── Palestinian Theme ─────────────────────────────────── */
+@import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&family=Inter:wght@400;500;600&display=swap');
+
+:root {
+    --pal-black:  #000000;
+    --pal-white:  #FFFFFF;
+    --pal-green:  #007A3D;
+    --pal-red:    #CE1126;
+    --pal-dark:   #0f1a10;
+    --pal-card:   #111c12;
+}
+
+body, .gradio-container {
+    background: linear-gradient(160deg, #0a0f0a 0%, #0d1a0d 50%, #0a120a 100%) !important;
+    font-family: 'Inter', 'Cairo', sans-serif !important;
+    color: #e8f5e8 !important;
+}
+
+/* Header flag bar */
+.gradio-container > .main > header,
+.gradio-container::before {
+    content: '';
+    display: block;
+    height: 5px;
+    background: linear-gradient(90deg, #000 33%, #fff 33%, #fff 66%, #007A3D 66%);
+    border-bottom: 2px solid #CE1126;
+}
+
+/* Tabs */
+.tab-nav button {
+    background: transparent !important;
+    color: #9dc99d !important;
+    border-bottom: 2px solid transparent !important;
+    font-weight: 500;
+    transition: all 0.2s;
+}
+.tab-nav button.selected {
+    color: #ffffff !important;
+    border-bottom: 3px solid #007A3D !important;
+    background: rgba(0,122,61,0.12) !important;
+}
+.tab-nav button:hover {
+    color: #ffffff !important;
+    background: rgba(0,122,61,0.08) !important;
+}
+
+/* Cards / Blocks */
+.block, .gr-box, .form, div.svelte-1gfkn6j {
+    background: #111c12 !important;
+    border: 1px solid #1e3d1e !important;
+    border-radius: 10px !important;
+}
+
+/* Primary buttons → green */
+button.primary, .gr-button-primary {
+    background: linear-gradient(135deg, #007A3D, #009e50) !important;
+    border: none !important;
+    color: white !important;
+    font-weight: 600;
+    border-radius: 8px !important;
+    transition: opacity 0.2s;
+}
+button.primary:hover { opacity: 0.88; }
+
+/* Secondary buttons */
+button.secondary, .gr-button-secondary {
+    background: transparent !important;
+    border: 1px solid #007A3D !important;
+    color: #7ecf7e !important;
+    border-radius: 8px !important;
+}
+
+/* Inputs */
+textarea, input[type=text], .gr-text-input {
+    background: #0d1a0d !important;
+    border: 1px solid #1e3d1e !important;
+    color: #e8f5e8 !important;
+    border-radius: 8px !important;
+}
+
+/* Chatbot bubbles */
+.message.user { background: rgba(0,122,61,0.20) !important; border-radius:14px 14px 0 14px !important; }
+.message.bot  { background: rgba(30,61,30,0.50) !important; border-radius:14px 14px 14px 0 !important; }
+
+/* Dropdowns */
+.gr-dropdown select, select {
+    background: #0d1a0d !important;
+    color: #e8f5e8 !important;
+    border: 1px solid #1e3d1e !important;
+}
+
+/* Labels */
+label span, .gr-form label {
+    color: #9dc99d !important;
+    font-weight: 600;
+    font-size: 0.85rem;
+    letter-spacing: 0.03em;
+}
+
+/* Dataframes */
+.dataframe th { background: #007A3D !important; color: white !important; }
+.dataframe tr:nth-child(even) { background: #0f1a10 !important; }
+.dataframe tr:nth-child(odd)  { background: #111c12 !important; }
+
+footer { visibility: hidden !important; }
+"""
+
+PROFILE_PIC = os.path.join(os.path.dirname(os.path.abspath(__file__)), "profile_picture.png")
+
+with gr.Blocks(title="Palestinian Agentic RAG Platform", css=PALESTINE_CSS) as demo:
+    gr.Markdown(
+        """
+        <div style="display:flex;align-items:center;gap:16px;padding:12px 0;">
+            <img src="/file=profile_picture.png" style="width:56px;height:56px;border-radius:50%;border:3px solid #007A3D;" />
+            <div>
+                <h1 style="margin:0;font-size:1.6rem;color:#ffffff;font-family:'Cairo',sans-serif;">🇵🇸 Palestinian Documents Agentic RAG</h1>
+                <p style="margin:0;color:#9dc99d;font-size:0.9rem;">15 Official Documents · Agentic Retrieval · No Hallucination</p>
+            </div>
+        </div>
+        """
+    )
     
     with gr.Tabs():
         # 1. SMART CHAT
         with gr.TabItem("💬 Smart Chat"):
             model_chat = gr.Dropdown(choices=MODELS, value="gpt-oss-120b", label="Select Model")
-            chatbot = gr.Chatbot(label="Agentic RAG Chatbot", height=500)
+            chatbot = gr.Chatbot(
+                label="Agentic RAG Chatbot",
+                height=520,
+                avatar_images=(None, PROFILE_PIC),
+                show_copy_button=True,
+            )
             with gr.Row():
                 with gr.Column(scale=8):
                     msg = gr.Textbox(label="Type your question here...", placeholder="What is the history of the Balfour Declaration?")
