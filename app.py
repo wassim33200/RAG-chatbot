@@ -30,6 +30,15 @@ MODELS = [
     "openrouter/auto"
 ]
 
+def get_document_list():
+    """Return list of PDF filenames from the documents directory."""
+    docs_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "documents")
+    if not os.path.exists(docs_dir):
+        return []
+    return sorted([f for f in os.listdir(docs_dir) if f.endswith(".pdf")])
+
+DOCUMENTS = get_document_list()
+
 def respond_advanced(message, audio_path, history, model_id):
     if audio_path and not message:
         message = speech_to_text(audio_path)
@@ -119,8 +128,8 @@ with gr.Blocks(title="Palestinian Agentic RAG Platform") as demo:
         with gr.TabItem("⚖️ Compare Documents"):
             gr.Markdown("### Side-by-side comparison of two documents or topics")
             with gr.Row():
-                doc1_input = gr.Textbox(label="Document / Topic 1")
-                doc2_input = gr.Textbox(label="Document / Topic 2")
+                doc1_input = gr.Dropdown(choices=DOCUMENTS, label="Document 1", allow_custom_value=True)
+                doc2_input = gr.Dropdown(choices=DOCUMENTS, label="Document 2", allow_custom_value=True)
             aspect_input = gr.Textbox(label="Aspect to compare", value="Main themes and biases")
             model_compare_docs = gr.Dropdown(choices=MODELS, value="gpt-oss-120b", label="Select Model")
             compare_btn = gr.Button("Compare")
@@ -130,7 +139,7 @@ with gr.Blocks(title="Palestinian Agentic RAG Platform") as demo:
         # 4. DOCUMENT SUMMARY
         with gr.TabItem("📝 Document Summary"):
             gr.Markdown("### Auto-summarize any document")
-            doc_name_input = gr.Textbox(label="Document Name", placeholder="e.g. document_1.pdf")
+            doc_name_input = gr.Dropdown(choices=DOCUMENTS, label="Select Document", allow_custom_value=True)
             model_summary = gr.Dropdown(choices=MODELS, value="gpt-oss-120b", label="Select Model")
             summarise_btn = gr.Button("Generate Summary")
             summarise_output = gr.Textbox(label="Summary", lines=10)
@@ -159,7 +168,7 @@ with gr.Blocks(title="Palestinian Agentic RAG Platform") as demo:
         # 7. WORD CLOUD
         with gr.TabItem("☁️ Word Cloud"):
             gr.Markdown("### Word frequency visualization")
-            wc_doc_name = gr.Textbox(label="Document Name (Leave 'All' to process entire corpus)", value="All")
+            wc_doc_name = gr.Dropdown(choices=["All"] + DOCUMENTS, value="All", label="Select Document (or 'All' for entire corpus)", allow_custom_value=True)
             wc_btn = gr.Button("Generate Word Cloud")
             wc_img = gr.Image(label="Word Cloud")
             wc_btn.click(fn=generate_wordcloud, inputs=wc_doc_name, outputs=wc_img)
