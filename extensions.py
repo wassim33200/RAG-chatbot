@@ -15,25 +15,98 @@ import json
 import rag_pipeline
 
 # ── Map Generation ──────────────────────────────────────────────
+LOCATIONS = [
+    {"name": "Jerusalem (Al-Quds)", "lat": 31.7683, "lon": 35.2137,
+     "query": "Jerusalem Al-Quds occupation history destruction",
+     "desc": "The capital of Palestine, central to its history, culture, and religious identity."},
+    {"name": "Gaza", "lat": 31.5017, "lon": 34.4668,
+     "query": "Gaza destruction casualties humanitarian crisis displaced",
+     "desc": "One of the oldest cities; subject of military operations and humanitarian siege."},
+    {"name": "Ramallah", "lat": 31.9038, "lon": 35.2034,
+     "query": "Ramallah West Bank Palestinian Authority",
+     "desc": "A major Palestinian cultural and political center in the West Bank."},
+    {"name": "Hebron (Al-Khalil)", "lat": 31.5326, "lon": 35.0998,
+     "query": "Hebron Al-Khalil settlements occupation",
+     "desc": "A historic city known for the Ibrahimi Mosque and traditional crafts."},
+    {"name": "Nablus", "lat": 32.2211, "lon": 35.2544,
+     "query": "Nablus West Bank raids settlements",
+     "desc": "Famous for its traditional soap, knafeh, and historic old city."},
+    {"name": "Haifa", "lat": 32.7940, "lon": 34.9896,
+     "query": "Haifa Nakba 1948 Palestinian expelled",
+     "desc": "A historic coastal city, largely depopulated during the 1948 Nakba."},
+    {"name": "Jaffa (Yafa)", "lat": 32.0504, "lon": 34.7522,
+     "query": "Jaffa Yafa Nakba 1948 destruction port expelled",
+     "desc": "Historically one of Palestine's most important port cities, depopulated in 1948."},
+    {"name": "Rafah", "lat": 31.2956, "lon": 34.2527,
+     "query": "Rafah crossing humanitarian aid evacuation bombardment",
+     "desc": "A border city in southern Gaza; key crossing for humanitarian aid."},
+    {"name": "Khan Yunis", "lat": 31.3436, "lon": 34.3061,
+     "query": "Khan Yunis destruction bombardment casualties",
+     "desc": "One of Gaza's largest cities, heavily affected by military operations."},
+    {"name": "Jenin", "lat": 32.4641, "lon": 35.2961,
+     "query": "Jenin refugee camp military operation incursion",
+     "desc": "Home to one of the West Bank's largest refugee camps."},
+]
+
+
+def _get_location_facts(query: str) -> str:
+    """Retrieve document excerpts relevant to a location. Returns formatted HTML."""
+    if rag_pipeline._retriever is None:
+        return ""
+    try:
+        nodes = rag_pipeline._retriever.retrieve(query)
+        if not nodes:
+            return ""
+        snippets = []
+        seen = set()
+        for node in nodes[:3]:
+            text   = node.node.get_content()[:280].strip().replace("\n", " ")
+            source = node.node.metadata.get("source", "")
+            page   = node.node.metadata.get("page_number", "?")
+            key    = (source, page)
+            if key in seen:
+                continue
+            seen.add(key)
+            src_label = (source[:45] + "...") if len(source) > 45 else source
+            snippets.append(
+                f'<blockquote style="font-size:11px;margin:4px 0;border-left:3px solid #c00;'
+                f'padding-left:6px;color:#222;">'
+                f'"{text}..."<br>'
+                f'<i style="color:#666;">&#8212; {src_label}, p.{page}</i>'
+                f'</blockquote>'
+            )
+        return "".join(snippets)
+    except Exception:
+        return ""
+
+
 def generate_map():
-    locations = [
-        {"name": "Jerusalem (Al-Quds)", "lat": 31.7683, "lon": 35.2137, "desc": "The capital of Palestine, central to its history, culture, and religious identity."},
-        {"name": "Gaza", "lat": 31.5017, "lon": 34.4668, "desc": "One of the oldest cities in the world, a major port and cultural center."},
-        {"name": "Ramallah", "lat": 31.9038, "lon": 35.2034, "desc": "A major Palestinian cultural and political center in the West Bank."},
-        {"name": "Hebron (Al-Khalil)", "lat": 31.5326, "lon": 35.0998, "desc": "A historic city known for the Ibrahimi Mosque and traditional crafts."},
-        {"name": "Nablus", "lat": 32.2211, "lon": 35.2544, "desc": "Famous for its traditional soap, knafeh, and historic old city."},
-        {"name": "Haifa", "lat": 32.7940, "lon": 34.9896, "desc": "A historic coastal city with deep Palestinian heritage."},
-        {"name": "Jaffa (Yafa)", "lat": 32.0504, "lon": 34.7522, "desc": "Historically one of Palestine's most important port cities, famous for its oranges."}
-    ]
-    
-    m = folium.Map(location=[31.9, 35.2], zoom_start=8)
-    for loc in locations:
+    m = folium.Map(location=[31.5, 34.8], zoom_start=8, tiles="CartoDB positron")
+
+    for loc in LOCATIONS:
+        doc_facts = _get_location_facts(loc["query"])
+
+        popup_html = (
+            f'<div style="font-family:Arial,sans-serif;max-width:340px;direction:auto;">'
+            f'<h4 style="margin:0 0 6px;color:#1a1a1a;">{loc["name"]}</h4>'
+            f'<p style="font-size:12px;color:#333;margin:0 0 8px;">{loc["desc"]}</p>'
+        )
+        if doc_facts:
+            popup_html += (
+                f'<hr style="border:none;border-top:1px solid #ddd;margin:6px 0;">'
+                f'<p style="font-size:11px;font-weight:bold;color:#c00;margin:0 0 4px;">'
+                f'&#128196; From the Documents:</p>'
+                f'{doc_facts}'
+            )
+        popup_html += "</div>"
+
         folium.Marker(
-            [loc["lat"], loc["lon"]],
-            popup=f"<b>{loc['name']}</b><br>{loc['desc']}",
-            tooltip=loc["name"]
+            location=[loc["lat"], loc["lon"]],
+            popup=folium.Popup(popup_html, max_width=360),
+            tooltip=folium.Tooltip(loc["name"], sticky=True),
+            icon=folium.Icon(color="red", icon="info-sign"),
         ).add_to(m)
-        
+
     map_path = "palestine_map.html"
     m.save(map_path)
     return map_path
