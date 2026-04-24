@@ -1,0 +1,29 @@
+# Core
+gradio>=4.0.0
+python-dotenv
+
+# LlamaIndex
+llama-index-core
+llama-index-llms-groq
+llama-index-embeddings-huggingface
+
+# PDF Processing
+pymupdf
+pdfplumber
+
+# Language Detection
+langdetect
+
+# Visualisation
+plotly
+matplotlib
+wordcloud
+folium
+pandas
+Pillow
+numpy
+
+# ML / Embeddings
+sentence-transformers
+torch
+transformers
