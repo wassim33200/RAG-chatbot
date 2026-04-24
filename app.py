@@ -31,13 +31,24 @@ MODELS = [
 ]
 
 def get_document_list():
-    """Return list of PDF filenames from the documents directory."""
+    """Read document filenames from disk — always fresh, supports Unicode/Arabic names."""
     docs_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "documents")
     if not os.path.exists(docs_dir):
         return []
-    return sorted([f for f in os.listdir(docs_dir) if f.endswith(".pdf")])
+    return sorted(
+        [f for f in os.listdir(docs_dir) if f.lower().endswith(".pdf")],
+        key=lambda x: x.lower()
+    )
 
-DOCUMENTS = get_document_list()
+def refresh_doc_dropdowns():
+    """Return gr.update() calls for all document dropdowns."""
+    docs = get_document_list()
+    return (
+        gr.update(choices=docs),
+        gr.update(choices=docs),
+        gr.update(choices=docs),
+        gr.update(choices=["All"] + docs),
+    )
 
 def respond_advanced(message, audio_path, history, model_id):
     if audio_path and not message:
@@ -128,8 +139,8 @@ with gr.Blocks(title="Palestinian Agentic RAG Platform") as demo:
         with gr.TabItem("⚖️ Compare Documents"):
             gr.Markdown("### Side-by-side comparison of two documents or topics")
             with gr.Row():
-                doc1_input = gr.Dropdown(choices=DOCUMENTS, label="Document 1", allow_custom_value=True)
-                doc2_input = gr.Dropdown(choices=DOCUMENTS, label="Document 2", allow_custom_value=True)
+                doc1_input = gr.Dropdown(choices=get_document_list(), label="Document 1", allow_custom_value=True)
+                doc2_input = gr.Dropdown(choices=get_document_list(), label="Document 2", allow_custom_value=True)
             aspect_input = gr.Textbox(label="Aspect to compare", value="Main themes and biases")
             model_compare_docs = gr.Dropdown(choices=MODELS, value="gpt-oss-120b", label="Select Model")
             compare_btn = gr.Button("Compare")
@@ -139,7 +150,7 @@ with gr.Blocks(title="Palestinian Agentic RAG Platform") as demo:
         # 4. DOCUMENT SUMMARY
         with gr.TabItem("📝 Document Summary"):
             gr.Markdown("### Auto-summarize any document")
-            doc_name_input = gr.Dropdown(choices=DOCUMENTS, label="Select Document", allow_custom_value=True)
+            doc_name_input = gr.Dropdown(choices=get_document_list(), label="Select Document", allow_custom_value=True)
             model_summary = gr.Dropdown(choices=MODELS, value="gpt-oss-120b", label="Select Model")
             summarise_btn = gr.Button("Generate Summary")
             summarise_output = gr.Textbox(label="Summary", lines=10)
@@ -168,7 +179,7 @@ with gr.Blocks(title="Palestinian Agentic RAG Platform") as demo:
         # 7. WORD CLOUD
         with gr.TabItem("☁️ Word Cloud"):
             gr.Markdown("### Word frequency visualization")
-            wc_doc_name = gr.Dropdown(choices=["All"] + DOCUMENTS, value="All", label="Select Document (or 'All' for entire corpus)", allow_custom_value=True)
+            wc_doc_name = gr.Dropdown(choices=["All"] + get_document_list(), value="All", label="Select Document (or 'All' for entire corpus)", allow_custom_value=True)
             wc_btn = gr.Button("Generate Word Cloud")
             wc_img = gr.Image(label="Word Cloud")
             wc_btn.click(fn=generate_wordcloud, inputs=wc_doc_name, outputs=wc_img)
@@ -186,9 +197,25 @@ with gr.Blocks(title="Palestinian Agentic RAG Platform") as demo:
         with gr.TabItem("📄 Upload PDF"):
             gr.Markdown("### Add a new PDF to the index instantly")
             file_input = gr.File(label="Upload PDF", file_types=[".pdf"])
-            upload_btn = gr.Button("Add to Index")
+            with gr.Row():
+                upload_btn = gr.Button("Add to Index", variant="primary")
+                refresh_btn = gr.Button("🔄 Refresh Document Lists")
             upload_output = gr.Textbox(label="Status")
-            upload_btn.click(fn=add_pdf_to_index, inputs=file_input, outputs=upload_output)
+
+            def upload_and_refresh(file):
+                status = add_pdf_to_index(file)
+                d1, d2, ds, wc = refresh_doc_dropdowns()
+                return status, d1, d2, ds, wc
+
+            upload_btn.click(
+                fn=upload_and_refresh,
+                inputs=file_input,
+                outputs=[upload_output, doc1_input, doc2_input, doc_name_input, wc_doc_name]
+            )
+            refresh_btn.click(
+                fn=refresh_doc_dropdowns,
+                outputs=[doc1_input, doc2_input, doc_name_input, wc_doc_name]
+            )
 
         # 10. ADVANCED ANALYTICS
         with gr.TabItem("📈 Advanced Analytics"):
