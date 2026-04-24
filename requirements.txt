@@ -11,8 +11,9 @@ llama-index-embeddings-huggingface
 pymupdf
 pdfplumber
 
-# Language Detection
+# Language Detection & Translation
 langdetect
+deep-translator
 
 # Visualisation
 plotly
@@ -22,6 +23,11 @@ folium
 pandas
 Pillow
 numpy
+
+# Analytics & Voice
+textblob
+gTTS
+SpeechRecognition
 
 # ML / Embeddings
 sentence-transformers

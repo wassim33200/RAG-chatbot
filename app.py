@@ -1,4 +1,6 @@
 import gradio as gr
+import json
+import os
 from rag_pipeline import (
     initialise_pipeline,
     add_pdf_to_index,
@@ -7,70 +9,214 @@ from rag_pipeline import (
     compare_documents,
     analyse_discourse
 )
+from extensions import (
+    generate_map,
+    generate_timeline,
+    generate_wordcloud,
+    get_statistics,
+    advanced_analytics,
+    text_to_speech,
+    speech_to_text,
+    translate_text,
+    export_chat_history
+)
 
-# Initialize the pipeline when the app starts
+# Initialize the pipeline
 initialise_pipeline()
 
-def respond(message, history):
-    # Gradio's ChatInterface passes message and history
-    # query_rag returns (answer_text, list_of_source_dicts)
+def respond_advanced(message, audio_path, history):
+    # Handle audio input if provided and message is empty
+    if audio_path and not message:
+        message = speech_to_text(audio_path)
+    
+    if not message:
+        return "", history
+        
     answer, sources = query_rag(message)
     
-    # Format the sources to be appended to the answer
+    # Format sources
     if sources:
         source_text = "\n\n**Sources:**\n"
         for i, s in enumerate(sources):
             source_text += f"- **{s['source']}** (Page {s['page']}, Score: {s['score']})\n"
         answer += source_text
-    
-    return answer
+        
+    history.append((message, answer))
+    return "", history
 
-with gr.Blocks(title="Palestinian Documents RAG") as demo:
-    gr.Markdown("# Palestinian Documents RAG System")
-    gr.Markdown("Explore, query, and analyze the document repository.")
+def clear_chat():
+    return []
+
+def toggle_translation(history):
+    if not history:
+        return history
+    last_user, last_bot = history[-1]
+    # Simple heuristic: if it contains arabic characters, translate to English, else Arabic
+    has_arabic = any("\u0600" <= c <= "\u06FF" for c in last_bot)
+    target_lang = 'en' if has_arabic else 'ar'
+    translated = translate_text(last_bot, target_lang=target_lang)
+    history[-1] = (last_user, translated)
+    return history
+
+def get_audio_for_last_response(history):
+    if not history:
+        return None
+    last_bot = history[-1][1]
+    # Clean markdown before speaking
+    clean_text = last_bot.replace('*', '').replace('#', '').split("Sources:")[0]
+    # Detect language for TTS
+    has_arabic = any("\u0600" <= c <= "\u06FF" for c in clean_text)
+    lang = 'ar' if has_arabic else 'en'
+    return text_to_speech(clean_text, lang=lang)
+
+with gr.Blocks(title="Palestinian Agentic RAG Platform", css="footer {visibility: hidden}") as demo:
+    gr.Markdown("# 🇵🇸 Palestinian Documents Agentic RAG Platform")
+    gr.Markdown("Comprehensive analytics, exploration, and querying for the Palestinian cause official documents.")
     
     with gr.Tabs():
-        with gr.TabItem("💬 Q&A Chat"):
-            chatbot = gr.ChatInterface(
-                fn=respond,
-                # remove additional attributes since gr.ChatInterface signature is simple
-            )
+        # 1. SMART CHAT
+        with gr.TabItem("💬 Smart Chat"):
+            chatbot = gr.Chatbot(label="Agentic RAG Chatbot", height=500)
+            with gr.Row():
+                with gr.Column(scale=8):
+                    msg = gr.Textbox(label="Type your question here...", placeholder="What is the history of the Balfour Declaration?")
+                with gr.Column(scale=1):
+                    audio_in = gr.Audio(sources=["microphone"], type="filepath", label="Voice Input")
             
+            with gr.Row():
+                submit_btn = gr.Button("Submit", variant="primary")
+                clear_btn = gr.Button("Clear Chat")
+                
+            with gr.Row():
+                translate_btn = gr.Button("🔄 Auto-Translate Last Answer")
+                speak_btn = gr.Button("🔊 Speak Last Answer")
+                export_btn = gr.Button("💾 Export Chat")
+                
+            audio_out = gr.Audio(label="Voice Output", interactive=False)
+            export_file = gr.File(label="Download Chat Export", interactive=False)
+            
+            submit_btn.click(respond_advanced, inputs=[msg, audio_in, chatbot], outputs=[msg, chatbot])
+            msg.submit(respond_advanced, inputs=[msg, audio_in, chatbot], outputs=[msg, chatbot])
+            clear_btn.click(clear_chat, outputs=chatbot)
+            
+            translate_btn.click(toggle_translation, inputs=chatbot, outputs=chatbot)
+            speak_btn.click(get_audio_for_last_response, inputs=chatbot, outputs=audio_out)
+            export_btn.click(export_chat_history, inputs=chatbot, outputs=export_file)
+            
+        # 2. DISCOURSE ANALYSIS
+        with gr.TabItem("🔍 Discourse Analysis"):
+            gr.Markdown("### Detect bias, framing, and text orientation")
+            topic_input = gr.Textbox(label="Topic or Text to Analyze")
+            analyse_btn = gr.Button("Analyze Discourse")
+            analyse_output = gr.Textbox(label="Discourse Analysis Report", lines=15)
+            analyse_btn.click(fn=analyse_discourse, inputs=topic_input, outputs=analyse_output)
+
+        # 3. COMPARE DOCUMENTS
+        with gr.TabItem("⚖️ Compare Documents"):
+            gr.Markdown("### Side-by-side comparison of two documents or topics")
+            with gr.Row():
+                doc1_input = gr.Textbox(label="Document / Topic 1")
+                doc2_input = gr.Textbox(label="Document / Topic 2")
+            aspect_input = gr.Textbox(label="Aspect to compare", value="Main themes and biases")
+            compare_btn = gr.Button("Compare")
+            compare_output = gr.Textbox(label="Comparison Result", lines=15)
+            compare_btn.click(fn=compare_documents, inputs=[doc1_input, doc2_input, aspect_input], outputs=compare_output)
+
+        # 4. DOCUMENT SUMMARY
+        with gr.TabItem("📝 Document Summary"):
+            gr.Markdown("### Auto-summarize any document")
+            doc_name_input = gr.Textbox(label="Document Name", placeholder="e.g. document_1.pdf")
+            summarise_btn = gr.Button("Generate Summary")
+            summarise_output = gr.Textbox(label="Summary", lines=10)
+            summarise_btn.click(fn=summarise_document, inputs=doc_name_input, outputs=summarise_output)
+
+        # 5. INTERACTIVE MAP
+        with gr.TabItem("🗺️ Interactive Map"):
+            gr.Markdown("### Palestinian historical locations and context")
+            map_btn = gr.Button("Load Interactive Map")
+            map_html = gr.HTML(label="Map View")
+            
+            def load_map_iframe():
+                path = generate_map()
+                with open(path, "r", encoding="utf-8") as f:
+                    return f.read()
+                    
+            map_btn.click(load_map_iframe, outputs=map_html)
+
+        # 6. HISTORICAL TIMELINE
+        with gr.TabItem("⏳ Historical Timeline"):
+            gr.Markdown("### Key Events Timeline")
+            timeline_html = gr.HTML(value=generate_timeline())
+
+        # 7. WORD CLOUD
+        with gr.TabItem("☁️ Word Cloud"):
+            gr.Markdown("### Word frequency visualization")
+            wc_doc_name = gr.Textbox(label="Document Name (Leave 'All' to process entire corpus)", value="All")
+            wc_btn = gr.Button("Generate Word Cloud")
+            wc_img = gr.Image(label="Word Cloud")
+            wc_btn.click(fn=generate_wordcloud, inputs=wc_doc_name, outputs=wc_img)
+
+        # 8. STATISTICS
+        with gr.TabItem("📊 Statistics"):
+            gr.Markdown("### Corpus metrics and distribution")
+            stats_btn = gr.Button("Refresh Statistics")
+            with gr.Row():
+                stats_summary = gr.Dataframe(label="Document Summaries")
+                stats_raw = gr.Dataframe(label="Raw Chunks")
+            stats_btn.click(fn=get_statistics, outputs=[stats_summary, stats_raw])
+
+        # 9. UPLOAD PDF
         with gr.TabItem("📄 Upload PDF"):
-            gr.Markdown("### Upload a new document to the index")
+            gr.Markdown("### Add a new PDF to the index instantly")
             file_input = gr.File(label="Upload PDF", file_types=[".pdf"])
             upload_btn = gr.Button("Add to Index")
-            upload_output = gr.Textbox(label="Status", interactive=False)
-            
-            # Use add_pdf_to_index directly; Gradio File component provides the path
+            upload_output = gr.Textbox(label="Status")
             upload_btn.click(fn=add_pdf_to_index, inputs=file_input, outputs=upload_output)
-            
-        with gr.TabItem("📝 Summarise Document"):
-            gr.Markdown("### Summarise an existing document")
-            doc_name_input = gr.Textbox(label="Document Name", placeholder="e.g. document_1.pdf")
-            summarise_btn = gr.Button("Summarise")
-            summarise_output = gr.Textbox(label="Summary", interactive=False, lines=10)
-            
-            summarise_btn.click(fn=summarise_document, inputs=doc_name_input, outputs=summarise_output)
-            
-        with gr.TabItem("⚖️ Compare Documents"):
-            gr.Markdown("### Compare two documents")
+
+        # 10. ADVANCED ANALYTICS
+        with gr.TabItem("📈 Advanced Analytics"):
+            gr.Markdown("### Sentiment trends and entity frequencies")
+            analytics_input = gr.Textbox(label="Text to Analyze (Paste text or query)")
+            analytics_btn = gr.Button("Run Analytics")
+            analytics_output = gr.Markdown(label="Analytics Report")
+            analytics_btn.click(fn=advanced_analytics, inputs=analytics_input, outputs=analytics_output)
+
+        # 11. MULTI-MODEL COMPARISON
+        with gr.TabItem("🤖 Multi-Model Comparison"):
+            gr.Markdown("### Compare LLM Outputs (AI Grid vs Placeholder)")
+            mm_query = gr.Textbox(label="Query")
+            mm_btn = gr.Button("Compare")
             with gr.Row():
-                doc1_input = gr.Textbox(label="Document 1 Name")
-                doc2_input = gr.Textbox(label="Document 2 Name")
-            aspect_input = gr.Textbox(label="Aspect to compare", value="main themes")
-            compare_btn = gr.Button("Compare")
-            compare_output = gr.Textbox(label="Comparison Result", interactive=False, lines=15)
-            
-            compare_btn.click(fn=compare_documents, inputs=[doc1_input, doc2_input, aspect_input], outputs=compare_output)
-            
-        with gr.TabItem("🔍 Discourse Analysis"):
-            gr.Markdown("### Analyze the discourse and terminology around a topic")
-            topic_input = gr.Textbox(label="Topic / Query")
-            analyse_btn = gr.Button("Analyse")
-            analyse_output = gr.Textbox(label="Analysis Result", interactive=False, lines=15)
-            
-            analyse_btn.click(fn=analyse_discourse, inputs=topic_input, outputs=analyse_output)
+                mm_out1 = gr.Textbox(label="Primary Model (google/gemma-4-31B)", lines=10)
+                mm_out2 = gr.Textbox(label="Secondary Model (Baseline)", lines=10)
+                
+            def compare_models(query):
+                ans1, _ = query_rag(query)
+                # For demonstration, we just use a simplified prompt for the second model without full RAG
+                ans2 = "Secondary model integration pending API setup. However, primary model answered:\n" + ans1[:100] + "..."
+                return ans1, ans2
+                
+            mm_btn.click(fn=compare_models, inputs=mm_query, outputs=[mm_out1, mm_out2])
+
+        # 12. ABOUT
+        with gr.TabItem("ℹ️ About"):
+            gr.Markdown(
+                """
+                ### About the Project
+                This Agentic RAG Platform is exclusively built to answer questions regarding the Palestinian cause based entirely on 15 official, verified documents.
+                
+                **Methodology:**
+                - Uses `LlamaIndex` for retrieval-augmented generation.
+                - Strict system prompts to prevent hallucination and reliance on external knowledge.
+                - Employs `intfloat/multilingual-e5-base` for dense multilingual embeddings.
+                - Connects to AI Grid `google/gemma-4-31B` for language modeling.
+                
+                **Features:**
+                - Multi-lingual Smart Chat with exact citations.
+                - Map, Timeline, Word Cloud, and Statistical visualization.
+                - Discourse & Sentiment Analysis.
+                """
+            )
 
 if __name__ == "__main__":
     demo.launch()
