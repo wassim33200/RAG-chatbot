@@ -5,12 +5,12 @@ from langdetect import detect
 from llama_index.core                        import VectorStoreIndex, Document, Settings
 from llama_index.core.retrievers             import VectorIndexRetriever
 from llama_index.embeddings.huggingface      import HuggingFaceEmbedding
-from llama_index.llms.groq                   import Groq
+from llama_index.llms.openai                 import OpenAI
 from llama_index.core.node_parser            import SimpleNodeParser
 
 from document_processor import load_all_documents, load_uploaded_pdf
 from config import (
-    GROQ_API_KEY, LLM_MODEL, EMBEDDING_MODEL,
+    AIGRID_API_KEY, AIGRID_API_BASE, LLM_MODEL, EMBEDDING_MODEL,
     LLM_TEMPERATURE, MAX_TOKENS, TOP_K, SIMILARITY_CUTOFF,
     FAISS_INDEX_PATH,
 )
@@ -32,9 +32,10 @@ def _init_models():
 
     embed_model = HuggingFaceEmbedding(model_name=EMBEDDING_MODEL)
 
-    _llm = Groq(
+    _llm = OpenAI(
         model       = LLM_MODEL,
-        api_key     = GROQ_API_KEY,
+        api_key     = AIGRID_API_KEY,
+        api_base    = AIGRID_API_BASE,
         temperature = LLM_TEMPERATURE,
         max_tokens  = MAX_TOKENS,
     )

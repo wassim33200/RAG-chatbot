@@ -1,10 +1,11 @@
 import os
 
 # ── API Keys ──────────────────────────────────────────────
-GROQ_API_KEY = os.getenv("GROQ_API_KEY", "your_groq_api_key_here")
+AIGRID_API_KEY = os.getenv("AIGRID_API_KEY", "sk-v9yI1MN0itg7IFk_FMw1Rw")
 
 # ── Model Settings ────────────────────────────────────────
-LLM_MODEL         = "llama3-8b-8192"        # Groq free model
+LLM_MODEL         = "google/gemma-4-31B"        # AI Grid model
+AIGRID_API_BASE   = "http://app.ai-grid.io:4000/v1"
 EMBEDDING_MODEL   = "intfloat/multilingual-e5-base"
 LLM_TEMPERATURE   = 0.1                     # Low = less hallucination
 MAX_TOKENS        = 1024
