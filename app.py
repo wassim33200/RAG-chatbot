@@ -47,7 +47,8 @@ def respond_advanced(message, audio_path, history, model_id):
             source_text += f"- **{s['source']}** (Page {s['page']}, Score: {s['score']})\n"
         answer += source_text
         
-    history.append((message, answer))
+    history.append({"role": "user", "content": message})
+    history.append({"role": "assistant", "content": answer})
     return "", history
 
 def clear_chat():
@@ -56,23 +57,23 @@ def clear_chat():
 def toggle_translation(history):
     if not history:
         return history
-    last_user, last_bot = history[-1]
+    last_bot = history[-1]["content"]
     has_arabic = any("\u0600" <= c <= "\u06FF" for c in last_bot)
     target_lang = 'en' if has_arabic else 'ar'
     translated = translate_text(last_bot, target_lang=target_lang)
-    history[-1] = (last_user, translated)
+    history[-1]["content"] = translated
     return history
 
 def get_audio_for_last_response(history):
     if not history:
         return None
-    last_bot = history[-1][1]
+    last_bot = history[-1]["content"]
     clean_text = last_bot.replace('*', '').replace('#', '').split("Sources:")[0]
     has_arabic = any("\u0600" <= c <= "\u06FF" for c in clean_text)
     lang = 'ar' if has_arabic else 'en'
     return text_to_speech(clean_text, lang=lang)
 
-with gr.Blocks(title="Palestinian Agentic RAG Platform", css="footer {visibility: hidden}") as demo:
+with gr.Blocks(title="Palestinian Agentic RAG Platform") as demo:
     gr.Markdown("# 🇵🇸 Palestinian Documents Agentic RAG Platform")
     gr.Markdown("Comprehensive analytics, exploration, and querying for the Palestinian cause official documents.")
     
@@ -80,7 +81,7 @@ with gr.Blocks(title="Palestinian Agentic RAG Platform", css="footer {visibility
         # 1. SMART CHAT
         with gr.TabItem("💬 Smart Chat"):
             model_chat = gr.Dropdown(choices=MODELS, value="gpt-oss-120b", label="Select Model")
-            chatbot = gr.Chatbot(label="Agentic RAG Chatbot", height=500, type="tuples")
+            chatbot = gr.Chatbot(label="Agentic RAG Chatbot", height=500)
             with gr.Row():
                 with gr.Column(scale=8):
                     msg = gr.Textbox(label="Type your question here...", placeholder="What is the history of the Balfour Declaration?")
@@ -228,4 +229,4 @@ with gr.Blocks(title="Palestinian Agentic RAG Platform", css="footer {visibility
             )
 
 if __name__ == "__main__":
-    demo.launch()
+    demo.launch(css="footer {visibility: hidden}")
