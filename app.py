@@ -145,7 +145,9 @@ with gr.Blocks(title="Palestinian Agentic RAG Platform") as demo:
             def load_map_iframe():
                 path = generate_map()
                 with open(path, "r", encoding="utf-8") as f:
-                    return f.read()
+                    html_data = f.read()
+                escaped_html = html_data.replace('"', '&quot;')
+                return f'<iframe srcdoc="{escaped_html}" width="100%" height="600px" style="border:none;"></iframe>'
                     
             map_btn.click(load_map_iframe, outputs=map_html)
 
