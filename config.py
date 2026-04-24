@@ -1,7 +1,7 @@
 import os
 
 # ── API Keys ──────────────────────────────────────────────
-AIGRID_API_KEY = os.getenv("AIGRID_API_KEY", "sk-v9yI1MN0itg7IFk_FMw1Rw")
+AIGRID_API_KEY = os.getenv("AIGRID_API_KEY", "sk-eQYZ67KgWjIMcPZb6SwwKg")
 
 # ── Model Settings ────────────────────────────────────────
 LLM_MODEL         = "google/gemma-4-31B"        # AI Grid model

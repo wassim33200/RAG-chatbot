@@ -76,7 +76,7 @@ with gr.Blocks(title="Palestinian Agentic RAG Platform", css="footer {visibility
     with gr.Tabs():
         # 1. SMART CHAT
         with gr.TabItem("💬 Smart Chat"):
-            chatbot = gr.Chatbot(label="Agentic RAG Chatbot", height=500)
+            chatbot = gr.Chatbot(label="Agentic RAG Chatbot", height=500, type="tuples")
             with gr.Row():
                 with gr.Column(scale=8):
                     msg = gr.Textbox(label="Type your question here...", placeholder="What is the history of the Balfour Declaration?")
