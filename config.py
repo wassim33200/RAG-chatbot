@@ -20,4 +20,4 @@ SIMILARITY_CUTOFF = 0.3                     # Below this = "not found"
 
 # ── Paths ─────────────────────────────────────────────────
 DOCUMENTS_DIR     = "./documents"
-FAISS_INDEX_PATH  = "./faiss_index"
+FAISS_INDEX_PATH  = "/data/faiss_index"
