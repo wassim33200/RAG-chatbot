@@ -1,11 +1,15 @@
 import os
 
 # ── API Keys ──────────────────────────────────────────────
-AIGRID_API_KEY = os.getenv("AIGRID_API_KEY", "sk-eQYZ67KgWjIMcPZb6SwwKg")
+AIGRID_API_KEY     = os.getenv("AIGRID_API_KEY", "sk-XaDrxkmJNvrp04SfkHT2ig")
+OPENROUTER_API_KEY = os.getenv("OPENROUTER_API_KEY", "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")
+
+# ── API Bases ─────────────────────────────────────────────
+AIGRID_API_BASE     = "http://app.ai-grid.io:4000/v1"
+OPENROUTER_API_BASE = "https://openrouter.ai/api/v1"
 
 # ── Model Settings ────────────────────────────────────────
-LLM_MODEL         = "google/gemma-4-31B"        # AI Grid model
-AIGRID_API_BASE   = "http://app.ai-grid.io:4000/v1"
+LLM_MODEL         = "gpt-oss-120b"
 EMBEDDING_MODEL   = "intfloat/multilingual-e5-base"
 LLM_TEMPERATURE   = 0.1                     # Low = less hallucination
 MAX_TOKENS        = 1024

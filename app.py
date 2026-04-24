@@ -24,17 +24,23 @@ from extensions import (
 # Initialize the pipeline
 initialise_pipeline()
 
-def respond_advanced(message, audio_path, history):
-    # Handle audio input if provided and message is empty
+MODELS = [
+    "gpt-oss-120b",
+    "google/gemma-7b-it:free",
+    "mistralai/mistral-7b-instruct:free",
+    "meta-llama/llama-3-8b-instruct:free",
+    "openchat/openchat-7b:free"
+]
+
+def respond_advanced(message, audio_path, history, model_id):
     if audio_path and not message:
         message = speech_to_text(audio_path)
     
     if not message:
         return "", history
         
-    answer, sources = query_rag(message)
+    answer, sources = query_rag(message, model_id=model_id)
     
-    # Format sources
     if sources:
         source_text = "\n\n**Sources:**\n"
         for i, s in enumerate(sources):
@@ -51,7 +57,6 @@ def toggle_translation(history):
     if not history:
         return history
     last_user, last_bot = history[-1]
-    # Simple heuristic: if it contains arabic characters, translate to English, else Arabic
     has_arabic = any("\u0600" <= c <= "\u06FF" for c in last_bot)
     target_lang = 'en' if has_arabic else 'ar'
     translated = translate_text(last_bot, target_lang=target_lang)
@@ -62,9 +67,7 @@ def get_audio_for_last_response(history):
     if not history:
         return None
     last_bot = history[-1][1]
-    # Clean markdown before speaking
     clean_text = last_bot.replace('*', '').replace('#', '').split("Sources:")[0]
-    # Detect language for TTS
     has_arabic = any("\u0600" <= c <= "\u06FF" for c in clean_text)
     lang = 'ar' if has_arabic else 'en'
     return text_to_speech(clean_text, lang=lang)
@@ -76,6 +79,7 @@ with gr.Blocks(title="Palestinian Agentic RAG Platform", css="footer {visibility
     with gr.Tabs():
         # 1. SMART CHAT
         with gr.TabItem("💬 Smart Chat"):
+            model_chat = gr.Dropdown(choices=MODELS, value="gpt-oss-120b", label="Select Model")
             chatbot = gr.Chatbot(label="Agentic RAG Chatbot", height=500, type="tuples")
             with gr.Row():
                 with gr.Column(scale=8):
@@ -95,8 +99,8 @@ with gr.Blocks(title="Palestinian Agentic RAG Platform", css="footer {visibility
             audio_out = gr.Audio(label="Voice Output", interactive=False)
             export_file = gr.File(label="Download Chat Export", interactive=False)
             
-            submit_btn.click(respond_advanced, inputs=[msg, audio_in, chatbot], outputs=[msg, chatbot])
-            msg.submit(respond_advanced, inputs=[msg, audio_in, chatbot], outputs=[msg, chatbot])
+            submit_btn.click(respond_advanced, inputs=[msg, audio_in, chatbot, model_chat], outputs=[msg, chatbot])
+            msg.submit(respond_advanced, inputs=[msg, audio_in, chatbot, model_chat], outputs=[msg, chatbot])
             clear_btn.click(clear_chat, outputs=chatbot)
             
             translate_btn.click(toggle_translation, inputs=chatbot, outputs=chatbot)
@@ -107,9 +111,10 @@ with gr.Blocks(title="Palestinian Agentic RAG Platform", css="footer {visibility
         with gr.TabItem("🔍 Discourse Analysis"):
             gr.Markdown("### Detect bias, framing, and text orientation")
             topic_input = gr.Textbox(label="Topic or Text to Analyze")
+            model_discourse = gr.Dropdown(choices=MODELS, value="gpt-oss-120b", label="Select Model")
             analyse_btn = gr.Button("Analyze Discourse")
             analyse_output = gr.Textbox(label="Discourse Analysis Report", lines=15)
-            analyse_btn.click(fn=analyse_discourse, inputs=topic_input, outputs=analyse_output)
+            analyse_btn.click(fn=analyse_discourse, inputs=[topic_input, model_discourse], outputs=analyse_output)
 
         # 3. COMPARE DOCUMENTS
         with gr.TabItem("⚖️ Compare Documents"):
@@ -118,17 +123,19 @@ with gr.Blocks(title="Palestinian Agentic RAG Platform", css="footer {visibility
                 doc1_input = gr.Textbox(label="Document / Topic 1")
                 doc2_input = gr.Textbox(label="Document / Topic 2")
             aspect_input = gr.Textbox(label="Aspect to compare", value="Main themes and biases")
+            model_compare_docs = gr.Dropdown(choices=MODELS, value="gpt-oss-120b", label="Select Model")
             compare_btn = gr.Button("Compare")
             compare_output = gr.Textbox(label="Comparison Result", lines=15)
-            compare_btn.click(fn=compare_documents, inputs=[doc1_input, doc2_input, aspect_input], outputs=compare_output)
+            compare_btn.click(fn=compare_documents, inputs=[doc1_input, doc2_input, aspect_input, model_compare_docs], outputs=compare_output)
 
         # 4. DOCUMENT SUMMARY
         with gr.TabItem("📝 Document Summary"):
             gr.Markdown("### Auto-summarize any document")
             doc_name_input = gr.Textbox(label="Document Name", placeholder="e.g. document_1.pdf")
+            model_summary = gr.Dropdown(choices=MODELS, value="gpt-oss-120b", label="Select Model")
             summarise_btn = gr.Button("Generate Summary")
             summarise_output = gr.Textbox(label="Summary", lines=10)
-            summarise_btn.click(fn=summarise_document, inputs=doc_name_input, outputs=summarise_output)
+            summarise_btn.click(fn=summarise_document, inputs=[doc_name_input, model_summary], outputs=summarise_output)
 
         # 5. INTERACTIVE MAP
         with gr.TabItem("🗺️ Interactive Map"):
@@ -183,20 +190,22 @@ with gr.Blocks(title="Palestinian Agentic RAG Platform", css="footer {visibility
 
         # 11. MULTI-MODEL COMPARISON
         with gr.TabItem("🤖 Multi-Model Comparison"):
-            gr.Markdown("### Compare LLM Outputs (AI Grid vs Placeholder)")
+            gr.Markdown("### Compare LLM Outputs (AI Grid vs OpenRouter)")
             mm_query = gr.Textbox(label="Query")
+            with gr.Row():
+                m1_dropdown = gr.Dropdown(choices=MODELS, value="gpt-oss-120b", label="Primary Model")
+                m2_dropdown = gr.Dropdown(choices=MODELS, value="google/gemma-7b-it:free", label="Secondary Model")
             mm_btn = gr.Button("Compare")
             with gr.Row():
-                mm_out1 = gr.Textbox(label="Primary Model (google/gemma-4-31B)", lines=10)
-                mm_out2 = gr.Textbox(label="Secondary Model (Baseline)", lines=10)
+                mm_out1 = gr.Textbox(label="Primary Output", lines=10)
+                mm_out2 = gr.Textbox(label="Secondary Output", lines=10)
                 
-            def compare_models(query):
-                ans1, _ = query_rag(query)
-                # For demonstration, we just use a simplified prompt for the second model without full RAG
-                ans2 = "Secondary model integration pending API setup. However, primary model answered:\n" + ans1[:100] + "..."
+            def compare_models(query, m1, m2):
+                ans1, _ = query_rag(query, model_id=m1)
+                ans2, _ = query_rag(query, model_id=m2)
                 return ans1, ans2
                 
-            mm_btn.click(fn=compare_models, inputs=mm_query, outputs=[mm_out1, mm_out2])
+            mm_btn.click(fn=compare_models, inputs=[mm_query, m1_dropdown, m2_dropdown], outputs=[mm_out1, mm_out2])
 
         # 12. ABOUT
         with gr.TabItem("ℹ️ About"):
@@ -209,7 +218,7 @@ with gr.Blocks(title="Palestinian Agentic RAG Platform", css="footer {visibility
                 - Uses `LlamaIndex` for retrieval-augmented generation.
                 - Strict system prompts to prevent hallucination and reliance on external knowledge.
                 - Employs `intfloat/multilingual-e5-base` for dense multilingual embeddings.
-                - Connects to AI Grid `google/gemma-4-31B` for language modeling.
+                - Supports AI Grid and OpenRouter models.
                 
                 **Features:**
                 - Multi-lingual Smart Chat with exact citations.

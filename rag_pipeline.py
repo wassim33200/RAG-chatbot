@@ -10,39 +10,55 @@ from llama_index.core.node_parser            import SimpleNodeParser
 
 from document_processor import load_all_documents, load_uploaded_pdf
 from config import (
-    AIGRID_API_KEY, AIGRID_API_BASE, LLM_MODEL, EMBEDDING_MODEL,
+    AIGRID_API_KEY, AIGRID_API_BASE, 
+    OPENROUTER_API_KEY, OPENROUTER_API_BASE,
+    LLM_MODEL, EMBEDDING_MODEL,
     LLM_TEMPERATURE, MAX_TOKENS, TOP_K, SIMILARITY_CUTOFF,
     FAISS_INDEX_PATH,
 )
-
 
 # ─────────────────────────────────────────────────────────────────────────────
 # Global state
 # ─────────────────────────────────────────────────────────────────────────────
 _index     = None      # LlamaIndex VectorStoreIndex
 _retriever = None      # Retriever object
-_llm       = None      # Groq LLM
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# LLM Factory
+# ─────────────────────────────────────────────────────────────────────────────
+def get_llm(model_id: str):
+    if model_id == "gpt-oss-120b":
+        return OpenAI(
+            model       = model_id,
+            api_key     = AIGRID_API_KEY,
+            api_base    = AIGRID_API_BASE,
+            temperature = LLM_TEMPERATURE,
+            max_tokens  = MAX_TOKENS,
+        )
+    else:
+        # Assume it's an OpenRouter model
+        return OpenAI(
+            model       = model_id,
+            api_key     = OPENROUTER_API_KEY,
+            api_base    = OPENROUTER_API_BASE,
+            temperature = LLM_TEMPERATURE,
+            max_tokens  = MAX_TOKENS,
+        )
 
 
 # ─────────────────────────────────────────────────────────────────────────────
 # Initialise models
 # ─────────────────────────────────────────────────────────────────────────────
 def _init_models():
-    global _llm
-
     embed_model = HuggingFaceEmbedding(model_name=EMBEDDING_MODEL)
-
-    _llm = OpenAI(
-        model       = LLM_MODEL,
-        api_key     = AIGRID_API_KEY,
-        api_base    = AIGRID_API_BASE,
-        temperature = LLM_TEMPERATURE,
-        max_tokens  = MAX_TOKENS,
-    )
+    
+    # We use a default LLM for any global index operations if necessary
+    default_llm = get_llm(LLM_MODEL)
 
     # Apply globally to LlamaIndex
     Settings.embed_model = embed_model
-    Settings.llm         = _llm
+    Settings.llm         = default_llm
     Settings.chunk_size  = 512       # internal safety
 
     print("[INFO] Models initialised.")
@@ -194,7 +210,7 @@ def _build_prompt(query: str, nodes, lang: str) -> str:
 # ─────────────────────────────────────────────────────────────────────────────
 # Public: main query function
 # ─────────────────────────────────────────────────────────────────────────────
-def query_rag(question: str) -> tuple[str, list[dict]]:
+def query_rag(question: str, model_id: str = "gpt-oss-120b") -> tuple[str, list[dict]]:
     """
     Returns (answer_text, list_of_source_dicts)
     """
@@ -219,9 +235,10 @@ def query_rag(question: str) -> tuple[str, list[dict]]:
 
     # ── Build prompt & call LLM ───────────────────────────────────────────────
     prompt = _build_prompt(question, nodes, lang)
+    llm = get_llm(model_id)
 
     try:
-        response = _llm.complete(prompt)
+        response = llm.complete(prompt)
         answer   = str(response)
     except Exception as e:
         return f"❌ LLM error: {e}", []
@@ -248,7 +265,7 @@ def query_rag(question: str) -> tuple[str, list[dict]]:
 # ─────────────────────────────────────────────────────────────────────────────
 # Public: summarise a specific document
 # ─────────────────────────────────────────────────────────────────────────────
-def summarise_document(doc_name: str) -> str:
+def summarise_document(doc_name: str, model_id: str = "gpt-oss-120b") -> str:
     if _retriever is None:
         return "Pipeline not ready."
 
@@ -268,8 +285,9 @@ def summarise_document(doc_name: str) -> str:
         f"Content:\n{context}\n\nSummary:"
     )
 
+    llm = get_llm(model_id)
     try:
-        response = _llm.complete(prompt)
+        response = llm.complete(prompt)
         return str(response)
     except Exception as e:
         return f"❌ Error: {e}"
@@ -278,7 +296,7 @@ def summarise_document(doc_name: str) -> str:
 # ─────────────────────────────────────────────────────────────────────────────
 # Public: compare two documents
 # ─────────────────────────────────────────────────────────────────────────────
-def compare_documents(doc1: str, doc2: str, aspect: str = "main themes") -> str:
+def compare_documents(doc1: str, doc2: str, aspect: str = "main themes", model_id: str = "gpt-oss-120b") -> str:
     if _retriever is None:
         return "Pipeline not ready."
 
@@ -299,8 +317,9 @@ def compare_documents(doc1: str, doc2: str, aspect: str = "main themes") -> str:
         f"Comparison:"
     )
 
+    llm = get_llm(model_id)
     try:
-        response = _llm.complete(prompt)
+        response = llm.complete(prompt)
         return str(response)
     except Exception as e:
         return f"❌ Error: {e}"
@@ -309,7 +328,7 @@ def compare_documents(doc1: str, doc2: str, aspect: str = "main themes") -> str:
 # ─────────────────────────────────────────────────────────────────────────────
 # Public: discourse / bias analysis
 # ─────────────────────────────────────────────────────────────────────────────
-def analyse_discourse(query: str) -> str:
+def analyse_discourse(query: str, model_id: str = "gpt-oss-120b") -> str:
     if _retriever is None:
         return "Pipeline not ready."
 
@@ -333,8 +352,9 @@ def analyse_discourse(query: str) -> str:
         f"Analysis:"
     )
 
+    llm = get_llm(model_id)
     try:
-        response = _llm.complete(prompt)
+        response = llm.complete(prompt)
         return str(response)
     except Exception as e:
         return f"❌ Error: {e}"
