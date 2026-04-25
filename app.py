@@ -65,7 +65,8 @@ def respond_advanced(message, audio_path, history, model_id):
             source_text += f"- **{s['source']}** (Page {s['page']}, Score: {s['score']})\n"
         answer += source_text
         
-    history.append([message, answer])
+    history.append({"role": "user", "content": message})
+    history.append({"role": "assistant", "content": answer})
     return "", history
 
 def clear_chat():
@@ -74,17 +75,22 @@ def clear_chat():
 def toggle_translation(history):
     if not history:
         return history
-    last_bot = history[-1][1]
+    last_msg = history[-1]
+    last_bot = last_msg["content"] if isinstance(last_msg, dict) else last_msg.content
     has_arabic = any("\u0600" <= c <= "\u06FF" for c in last_bot)
     target_lang = 'en' if has_arabic else 'ar'
     translated = translate_text(last_bot, target_lang=target_lang)
-    history[-1][1] = translated
+    if isinstance(last_msg, dict):
+        history[-1]["content"] = translated
+    else:
+        history[-1].content = translated
     return history
 
 def get_audio_for_last_response(history):
     if not history:
         return None
-    last_bot = history[-1][1]
+    last_msg = history[-1]
+    last_bot = last_msg["content"] if isinstance(last_msg, dict) else last_msg.content
     clean_text = last_bot.replace('*', '').replace('#', '').split("Sources:")[0]
     has_arabic = any("\u0600" <= c <= "\u06FF" for c in clean_text)
     lang = 'ar' if has_arabic else 'en'
@@ -352,7 +358,7 @@ with gr.Blocks(title="Palestinian Agentic RAG Platform") as demo:
             mm_query = gr.Textbox(label="Query")
             with gr.Row():
                 m1_dropdown = gr.Dropdown(choices=MODELS, value="gpt-oss-120b", label="Primary Model")
-                m2_dropdown = gr.Dropdown(choices=MODELS, value="google/gemma-7b-it:free", label="Secondary Model")
+                m2_dropdown = gr.Dropdown(choices=MODELS, value="google/gemma-4-31B", label="Secondary Model")
             mm_btn = gr.Button("Compare")
             with gr.Row():
                 mm_out1 = gr.Textbox(label="Primary Output", lines=10)

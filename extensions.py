@@ -239,10 +239,18 @@ def translate_text(text, target_lang='en'):
 
 # ── Export Chat ──────────────────────────────────────────────
 def export_chat_history(history):
-    # history is a list of [user_message, bot_message]
     if not history:
         return None
+    
+    # Convert objects to dicts if necessary for JSON serialization
+    cleaned_history = []
+    for msg in history:
+        if isinstance(msg, dict):
+            cleaned_history.append(msg)
+        else:
+            cleaned_history.append({"role": getattr(msg, "role", "unknown"), "content": getattr(msg, "content", "")})
+            
     file_path = "chat_history.json"
     with open(file_path, "w", encoding="utf-8") as f:
-        json.dump(history, f, ensure_ascii=False, indent=4)
+        json.dump(cleaned_history, f, ensure_ascii=False, indent=4)
     return file_path
