@@ -118,7 +118,7 @@ body, .gradio-container, .main, .wrap {
 
 /* Tabs */
 .tab-nav button {
-    background: transparent !important;
+    background: #0B120E !important;
     color: #9dc99d !important;
     border-bottom: 2px solid transparent !important;
     font-weight: 500;
@@ -149,14 +149,14 @@ button.primary:hover, button[variant="primary"]:hover { opacity: 0.88; }
 
 /* Secondary Buttons */
 button.secondary, .gr-button-secondary, button[variant="secondary"] {
-    background: transparent !important;
+    background: #0a0f0a !important;
     border: 1px solid #007A3D !important;
     color: #7ecf7e !important;
 }
 
-/* Inputs and Textareas only — NOT selects/dropdowns */
-textarea, input[type=text], input[type=search] {
-    background-color: rgba(0, 0, 0, 0.5) !important;
+/* Inputs, Textareas, and Dropdowns */
+textarea, input[type=text], input[type=search], select, div.wrap-inner, div[role="listbox"], div[role="combobox"] {
+    background-color: #000000 !important;
     border: 1px solid #A49966 !important;
     color: #ffffff !important;
     caret-color: #007A3D;
