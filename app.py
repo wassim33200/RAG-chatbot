@@ -76,8 +76,18 @@ def toggle_translation(history):
     if not history:
         return history
     last_msg = history[-1]
-    last_bot = last_msg["content"] if isinstance(last_msg, dict) else last_msg.content
+    last_bot_raw = last_msg["content"] if isinstance(last_msg, dict) else getattr(last_msg, "content", "")
     
+    # In Gradio 5.x, content can sometimes be a tuple or list for multimodal messages.
+    if isinstance(last_bot_raw, (list, tuple)):
+        last_bot = last_bot_raw[0] if len(last_bot_raw) > 0 else ""
+        if isinstance(last_bot, dict) and "text" in last_bot:
+            last_bot = last_bot["text"]
+        elif hasattr(last_bot, "text"):
+            last_bot = last_bot.text
+    else:
+        last_bot = str(last_bot_raw)
+        
     # Separate the answer from the sources to avoid translating metadata and hitting 5000 char limits
     parts = last_bot.split("\n\n**Sources:**\n")
     main_text = parts[0]
@@ -101,8 +111,17 @@ def get_audio_for_last_response(history):
     if not history:
         return None
     last_msg = history[-1]
-    last_bot = last_msg["content"] if isinstance(last_msg, dict) else last_msg.content
+    last_bot_raw = last_msg["content"] if isinstance(last_msg, dict) else getattr(last_msg, "content", "")
     
+    if isinstance(last_bot_raw, (list, tuple)):
+        last_bot = last_bot_raw[0] if len(last_bot_raw) > 0 else ""
+        if isinstance(last_bot, dict) and "text" in last_bot:
+            last_bot = last_bot["text"]
+        elif hasattr(last_bot, "text"):
+            last_bot = last_bot.text
+    else:
+        last_bot = str(last_bot_raw)
+        
     # Safely strip out sources block
     main_text = last_bot.split("\n\n**Sources:**\n")[0]
     clean_text = main_text.replace('*', '').replace('#', '')
