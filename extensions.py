@@ -1,4 +1,5 @@
 import os
+import subprocess
 import pandas as pd
 import folium
 from wordcloud import WordCloud
@@ -218,9 +219,20 @@ def text_to_speech(text, lang='en'):
 def speech_to_text(audio_path):
     if not audio_path:
         return ""
+        
+    wav_path = audio_path
+    if not audio_path.lower().endswith(".wav"):
+        wav_path = "temp_stt.wav"
+        try:
+            subprocess.run(["ffmpeg", "-y", "-i", audio_path, wav_path], check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        except Exception as e:
+            error_msg = f"[Voice Input Error: Audio conversion failed: {str(e)}]"
+            print(error_msg)
+            return error_msg
+            
     r = sr.Recognizer()
     try:
-        with sr.AudioFile(audio_path) as source:
+        with sr.AudioFile(wav_path) as source:
             audio_data = r.record(source)
             text = r.recognize_google(audio_data)
             return text
