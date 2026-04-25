@@ -65,8 +65,7 @@ def respond_advanced(message, audio_path, history, model_id):
             source_text += f"- **{s['source']}** (Page {s['page']}, Score: {s['score']})\n"
         answer += source_text
         
-    history.append({"role": "user", "content": message})
-    history.append({"role": "assistant", "content": answer})
+    history.append([message, answer])
     return "", history
 
 def clear_chat():
@@ -75,17 +74,17 @@ def clear_chat():
 def toggle_translation(history):
     if not history:
         return history
-    last_bot = history[-1]["content"]
+    last_bot = history[-1][1]
     has_arabic = any("\u0600" <= c <= "\u06FF" for c in last_bot)
     target_lang = 'en' if has_arabic else 'ar'
     translated = translate_text(last_bot, target_lang=target_lang)
-    history[-1]["content"] = translated
+    history[-1][1] = translated
     return history
 
 def get_audio_for_last_response(history):
     if not history:
         return None
-    last_bot = history[-1]["content"]
+    last_bot = history[-1][1]
     clean_text = last_bot.replace('*', '').replace('#', '').split("Sources:")[0]
     has_arabic = any("\u0600" <= c <= "\u06FF" for c in clean_text)
     lang = 'ar' if has_arabic else 'en'
