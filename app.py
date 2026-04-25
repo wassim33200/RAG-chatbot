@@ -77,21 +77,36 @@ def toggle_translation(history):
         return history
     last_msg = history[-1]
     last_bot = last_msg["content"] if isinstance(last_msg, dict) else last_msg.content
-    has_arabic = any("\u0600" <= c <= "\u06FF" for c in last_bot)
+    
+    # Separate the answer from the sources to avoid translating metadata and hitting 5000 char limits
+    parts = last_bot.split("\n\n**Sources:**\n")
+    main_text = parts[0]
+    sources_text = "\n\n**Sources:**\n" + parts[1] if len(parts) > 1 else ""
+    
+    has_arabic = any("\u0600" <= c <= "\u06FF" for c in main_text)
     target_lang = 'en' if has_arabic else 'ar'
-    translated = translate_text(last_bot, target_lang=target_lang)
+    
+    # Translate only the main text
+    translated_main = translate_text(main_text, target_lang=target_lang)
+    translated_full = translated_main + sources_text
+    
     if isinstance(last_msg, dict):
-        history[-1]["content"] = translated
+        history[-1]["content"] = translated_full
     else:
-        history[-1].content = translated
-    return history
+        history[-1].content = translated_full
+        
+    return list(history)
 
 def get_audio_for_last_response(history):
     if not history:
         return None
     last_msg = history[-1]
     last_bot = last_msg["content"] if isinstance(last_msg, dict) else last_msg.content
-    clean_text = last_bot.replace('*', '').replace('#', '').split("Sources:")[0]
+    
+    # Safely strip out sources block
+    main_text = last_bot.split("\n\n**Sources:**\n")[0]
+    clean_text = main_text.replace('*', '').replace('#', '')
+    
     has_arabic = any("\u0600" <= c <= "\u06FF" for c in clean_text)
     lang = 'ar' if has_arabic else 'en'
     return text_to_speech(clean_text, lang=lang)
