@@ -92,19 +92,10 @@ def get_audio_for_last_response(history):
     return text_to_speech(clean_text, lang=lang)
 
 PALESTINE_CSS = """
-/* ── Palestinian Theme ─────────────────────────────────── */
+/* Palestinian Theme */
 @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&family=Inter:wght@400;500;600&display=swap');
 
-:root {
-    --pal-black:  #000000;
-    --pal-white:  #FFFFFF;
-    --pal-green:  #007A3D;
-    --pal-red:    #CE1126;
-    --pal-dark:   #0f1a10;
-    --pal-card:   #111c12;
-}
-
-/* ── Base & Keffiyeh/Checker Background ─────────────────── */
+/* Keffiyeh/Checker Background */
 body, .gradio-container, .main, .wrap {
     background-color: #0B120E !important;
     background-image: url("data:image/svg+xml,%3Csvg width='40' height='40' viewBox='0 0 40 40' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M0 20 L20 0 L40 20 L20 40 Z' fill='none' stroke='%23ffffff' stroke-opacity='0.07' stroke-width='1'/%3E%3C/svg%3E") !important;
@@ -114,20 +105,19 @@ body, .gradio-container, .main, .wrap {
     color: #e8f5e8 !important;
 }
 
-/* ── Palestinian Flag Top Border ────────────────────────── */
+/* Palestinian Flag Top Border */
 .gradio-container {
     border-top: 12px solid !important;
     border-image: linear-gradient(to right, #000000 33%, #FFFFFF 33%, #FFFFFF 66%, #007A3D 66%) 1 !important;
 }
 
-/* ── Chatbot Container ───────────────────────────────────── */
+/* Chatbot Container */
 #pali-chatbot {
     background: rgba(18, 28, 22, 0.7) !important;
     border: 2px solid #007A3D !important;
-    border-radius: 12px !important;
 }
 
-/* ── Tabs ────────────────────────────────────────────────── */
+/* Tabs */
 .tab-nav button {
     background: transparent !important;
     color: #9dc99d !important;
@@ -144,73 +134,45 @@ body, .gradio-container, .main, .wrap {
     color: #ffffff !important;
     background: rgba(0,122,61,0.08) !important;
 }
-/* Palestinian red accent under the tab row */
 .tab-nav {
     border-bottom: 2px solid #CE1126 !important;
 }
 
-/* ── Cards / Blocks — glassmorphism ──────────────────────── */
-.block, .gr-box, .form {
-    background: rgba(17, 28, 18, 0.85) !important;
-    border: 1px solid #1e3d1e !important;
-    border-radius: 10px !important;
-    backdrop-filter: blur(4px);
-}
-
-/* ── Primary Buttons → Green with lift ───────────────────── */
+/* Primary Buttons */
 button.primary, .gr-button-primary, button[variant="primary"] {
     background: linear-gradient(135deg, #007A3D, #009e50) !important;
     border: none !important;
     color: white !important;
     font-weight: 600;
-    border-radius: 8px !important;
-    transition: opacity 0.2s, transform 0.15s;
+    transition: opacity 0.2s;
 }
-button.primary:hover, button[variant="primary"]:hover {
-    opacity: 0.88;
-    transform: translateY(-1px);
-}
+button.primary:hover, button[variant="primary"]:hover { opacity: 0.88; }
 
-/* ── Secondary Buttons ───────────────────────────────────── */
+/* Secondary Buttons */
 button.secondary, .gr-button-secondary, button[variant="secondary"] {
     background: transparent !important;
     border: 1px solid #007A3D !important;
     color: #7ecf7e !important;
-    border-radius: 8px !important;
-    transition: background 0.2s, transform 0.15s;
-}
-button.secondary:hover, button[variant="secondary"]:hover {
-    background: rgba(0,122,61,0.12) !important;
-    transform: translateY(-1px);
 }
 
-/* ── Inputs & Textareas ──────────────────────────────────── */
-textarea, input, input[type=text], input[type=search], .gr-text-input {
+/* Inputs and Textareas only — NOT selects/dropdowns */
+textarea, input[type=text], input[type=search] {
     background-color: rgba(0, 0, 0, 0.5) !important;
     border: 1px solid #A49966 !important;
     color: #ffffff !important;
-    border-radius: 8px !important;
     caret-color: #007A3D;
 }
-textarea:focus, input:focus {
+textarea:focus, input[type=text]:focus, input[type=search]:focus {
     border-color: #007A3D !important;
     outline: none !important;
     box-shadow: 0 0 0 2px rgba(0,122,61,0.25) !important;
 }
 
-/* ── Chatbot Message Bubbles ─────────────────────────────── */
-.message.user { background: rgba(0,122,61,0.20) !important; border-radius:14px 14px 0 14px !important; }
-.message.bot  { background: rgba(30,61,30,0.50) !important; border-radius:14px 14px 14px 0 !important; }
+/* Chatbot Message Bubbles */
+.message.user { background: rgba(0,122,61,0.20) !important; }
+.message.bot  { background: rgba(30,61,30,0.50) !important; }
 
-/* ── Dropdowns & Selects ─────────────────────────────────── */
-.gr-dropdown select, select {
-    background: #0d1a0d !important;
-    color: #e8f5e8 !important;
-    border: 1px solid #1e3d1e !important;
-    border-radius: 8px !important;
-}
-
-/* ── Labels ──────────────────────────────────────────────── */
+/* Labels */
 label span, .gr-form label, label > span {
     color: #9dc99d !important;
     font-weight: 600;
@@ -218,19 +180,18 @@ label span, .gr-form label, label > span {
     letter-spacing: 0.03em;
 }
 
-/* ── Dataframes ──────────────────────────────────────────── */
+/* Dataframes */
 .dataframe th { background: #007A3D !important; color: white !important; }
 .dataframe tr:nth-child(even) { background: #0f1a10 !important; }
 .dataframe tr:nth-child(odd)  { background: #111c12 !important; }
-.dataframe td, .dataframe th  { border-color: #1e3d1e !important; }
 
-/* ── Scrollbar Theming ───────────────────────────────────── */
+/* Scrollbars */
 ::-webkit-scrollbar { width: 6px; height: 6px; }
 ::-webkit-scrollbar-track { background: #0B120E; }
 ::-webkit-scrollbar-thumb { background: #007A3D; border-radius: 3px; }
 ::-webkit-scrollbar-thumb:hover { background: #009e50; }
 
-/* ── Header Title Green Glow ─────────────────────────────── */
+/* Title glow */
 h1 { text-shadow: 0 0 20px rgba(0,122,61,0.4); }
 
 footer { visibility: hidden !important; }
@@ -244,8 +205,8 @@ with gr.Blocks(title="Palestinian Agentic RAG Platform") as demo:
         <div style="display:flex;align-items:center;gap:16px;padding:12px 0;">
             <img src="/file=profile_picture.png" style="width:70px;height:70px;border-radius:50%;border:3px solid #007A3D;" />
             <div>
-                <h1 style="margin:0;font-size:1.6rem;color:#ffffff;font-family:'Cairo',sans-serif;">🇵🇸 Palestinian Documents Agentic RAG</h1>
-                <p style="margin:0;color:#9dc99d;font-size:0.9rem;">15 Official Documents · Agentic Retrieval · No Hallucination</p>
+                <h1 style="margin:0;font-size:1.6rem;color:#ffffff;font-family:'Cairo',sans-serif;"> AI for a Free Palestine </h1>
+                <p style="margin:0;color:#9dc99d;font-size:0.9rem;">   Ask . Learn . Understand — in support of a free Palestine.</p>
             </div>
         </div>
         """
