@@ -265,7 +265,7 @@ with gr.Blocks(title="Palestinian Agentic RAG Platform") as demo:
                 with gr.Column(scale=8):
                     msg = gr.Textbox(label="Type your question here...", placeholder="What is the history of the Balfour Declaration?")
                 with gr.Column(scale=1):
-                    audio_in = gr.Audio(sources=["microphone"], type="filepath", label="Voice Input")
+                    audio_in = gr.Audio(sources=["microphone", "upload"], type="filepath", label="Voice Input")
             
             with gr.Row():
                 submit_btn = gr.Button("Submit", variant="primary")
