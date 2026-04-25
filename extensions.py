@@ -225,8 +225,9 @@ def speech_to_text(audio_path):
             text = r.recognize_google(audio_data)
             return text
     except Exception as e:
-        print(f"STT Error: {e}")
-        return ""
+        error_msg = f"[Voice Input Error: {str(e)}]"
+        print(error_msg)
+        return error_msg
 
 # ── Translation ──────────────────────────────────────────────
 def translate_text(text, target_lang='en'):
