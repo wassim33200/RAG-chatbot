@@ -11,8 +11,8 @@ OPENROUTER_API_BASE = "https://openrouter.ai/api/v1"
 
 # ── Model Settings ────────────────────────────────────────
 LLM_MODEL         = "gpt-oss-120b"
-# EMBEDDING_MODEL   = "intfloat/multilingual-e5-base"
-EMBEDDING_MODEL   = "sentence-transformers/all-MiniLM-L6-v2"
+EMBEDDING_MODEL   = "intfloat/multilingual-e5-base"
+# EMBEDDING_MODEL   = "sentence-transformers/all-MiniLM-L6-v2"
 LLM_TEMPERATURE   = 0.1                     # Low = less hallucination
 MAX_TOKENS        = 1024
 
